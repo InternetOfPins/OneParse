@@ -14,7 +14,8 @@ LIBRARY_JSON     = os.path.join(BENCH_DIR, "..", "library.json")
 DATA_FILES = ["small.json", "medium.json", "large.json", "longstr.json"]
 COLORS = {"oneParse": "green", "op-nokey": "limegreen",
           "spirit.x3": "red", "strlen": "gray", "lexy": "steelblue",
-          "pegtl": "darkorange", "simdjson": "purple", "rapidjson": "brown"}
+          "pegtl": "darkorange", "simdjson": "purple", "rapidjson": "brown",
+          "nlohmann": "teal"}
 MARKERS = {"small.json": "o", "medium.json": "s", "large.json": "^", "longstr.json": "D"}
 
 # grammar-combinator frameworks (grammar compiled specifically for THIS
@@ -43,11 +44,11 @@ fig1 = plt.figure(figsize=(10, 7), layout="constrained")
 ax1  = fig1.add_subplot(1, 1, 1)
 fig1.suptitle(
     f"OneParse  v{version}  —  Runtime Parsing Benchmark\n"
-    "Flat JSON object  ·  OneParse (HAPI chain) vs PEGTL vs simdjson vs lexy vs Spirit.X3 vs RapidJSON",
+    "Flat JSON object  ·  OneParse (HAPI chain) vs PEGTL vs simdjson vs lexy vs Spirit.X3 vs RapidJSON vs nlohmann::json",
     fontsize=12
 )
 
-parser_names = ["lexy", "pegtl", "oneParse", "simdjson", "spirit.x3", "rapidjson"]
+parser_names = ["lexy", "pegtl", "oneParse", "simdjson", "spirit.x3", "rapidjson", "nlohmann"]
 x     = list(range(len(DATA_FILES)))
 width = 0.15
 for i, pname in enumerate(parser_names):
@@ -56,8 +57,9 @@ for i, pname in enumerate(parser_names):
         match = [r for r in latest_rows if r["parser"] == pname and r["input"] == fname]
         vals.append(float(match[0]["throughput_mbs"]) if match else 0)
     offset = (i - (len(parser_names) - 1) / 2) * width
-    hatch = "oo" if pname in ("simdjson", "rapidjson") else None
-    label = {"simdjson": f"{pname}  (SIMD)", "rapidjson": f"{pname}  (general-purpose)"}.get(pname, pname)
+    hatch = "oo" if pname in ("simdjson", "rapidjson", "nlohmann") else None
+    label = {"simdjson": f"{pname}  (SIMD)", "rapidjson": f"{pname}  (general-purpose)",
+             "nlohmann": f"{pname}  (general-purpose, vix.cpp's backend)"}.get(pname, pname)
     ax1.bar([xi + offset for xi in x], vals, width,
             label=label,
             color=COLORS.get(pname, "blue"), alpha=0.82, hatch=hatch)
@@ -72,7 +74,7 @@ ax1.grid(axis="y", alpha=0.5)
 ax1.text(0.5, -0.14,
           "lexy, PEGTL, oneParse, and Spirit.X3 are grammar-combinator frameworks — each parser is compiled from a\n"
           "grammar definition specific to this benchmark, not a general-purpose library. Circled bars (simdjson,\n"
-          "RapidJSON) are dedicated, general-purpose JSON libraries — not a like-for-like comparison.",
+          "RapidJSON, nlohmann::json) are dedicated, general-purpose JSON libraries — not a like-for-like comparison.",
           transform=ax1.transAxes, ha="center", va="top", fontsize=8, color="#555555", style="italic")
 
 plt.savefig(CHART_COMPARISON, dpi=150)

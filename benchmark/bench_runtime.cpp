@@ -13,7 +13,8 @@
 #if defined(PARSER_STRLEN) || defined(PARSER_ONEPARSE) || defined(PARSER_ONEPARSE_NOKEY) \
  || defined(PARSER_SPIRIT) || defined(PARSER_LEXY) || defined(PARSER_ONEPARSE_STREAM) \
  || defined(PARSER_ONEPARSE_INDEX) \
- || defined(PARSER_PEGTL)  || defined(PARSER_SIMDJSON) || defined(PARSER_RAPIDJSON)
+ || defined(PARSER_PEGTL)  || defined(PARSER_SIMDJSON) || defined(PARSER_RAPIDJSON) \
+ || defined(PARSER_NLOHMANN)
 
 #include <chrono>
 #include <fstream>
@@ -686,6 +687,34 @@ static void parse(const char* s) {
     for (auto& m : rj_doc.GetObject()) {
         (void)m.name.GetString();
         (void)m.value;
+        ++n;
+    }
+    sink += n;
+}
+
+// ─── nlohmann::json ─────────────────────────────────────────────────────────
+//
+// vix.cpp's actual JSON backend (vix::json wraps nlohmann::json directly —
+// confirmed against vix's own benchmarks/README, not assumed) — added as its
+// own comparison arm specifically for that reason, not part of the original
+// lexy/PEGTL/simdjson/rapidjson set. Same tier as the RapidJSON/simdjson
+// branches: full DOM parse via nlohmann::json::parse, same flat single-level
+// key/value walk.
+
+#elif defined(PARSER_NLOHMANN)
+
+#include "nlohmann_src/include/nlohmann/json.hpp"
+#include <string>
+
+static const char PARSER_NAME[] = "nlohmann";
+static volatile size_t sink = 0;
+
+static void parse(const char* s) {
+    auto j = nlohmann::json::parse(s);
+    size_t n = 0;
+    for (auto& [key, value] : j.items()) {
+        (void)key;
+        (void)value;
         ++n;
     }
     sink += n;
